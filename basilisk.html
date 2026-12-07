@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Basilisk Astrodynamics Simulation — Mason Drumwright</title>
+<title>Basilisk Astrodynamics Simulation · Mason Drumwright</title>
 <style>
   :root {
     --bg: #0a0a0a; --surface: #161616; --surface-2: #1f1f1f;
@@ -53,6 +53,11 @@
   .note { font-family: var(--font-mono); font-size: 12px; color: var(--faint);
     border: 1px dashed var(--line-strong); border-radius: 10px; padding: 12px 16px; margin-top: 22px; }
 
+  .subh { font-size: 1.15rem; font-weight: 650; letter-spacing: -0.01em; margin: 30px 0 8px; color: var(--text); }
+  .eq { margin: 20px 0; max-width: 68ch; overflow-x: auto; overflow-y: hidden; }
+  mjx-container { color: var(--text); }
+  mjx-container[display="true"] { margin: 0.4em 0 !important; }
+
   section { padding-block: clamp(40px, 6vw, 68px); border-top: 1px solid var(--line); }
   .sec-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
   .sec-head .idx { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
@@ -92,6 +97,10 @@
     .spec .sk { border-top: 1px solid var(--line); } .spec > div:nth-child(2) { border-top: none; }
   }
 </style>
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] }, svg: { fontCache: 'global' } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
 </head>
 <body>
   <div class="topbar"><div class="wrap">
@@ -101,7 +110,7 @@
   <header class="hero"><div class="wrap">
     <h1>Basilisk Astrodynamics Simulation</h1>
     <div class="hero-grid">
-      <p class="lede">As a Research Assistant in CU Boulder's Autonomous Vehicle Systems Lab, I extend the open-source Basilisk astrodynamics framework by expanding its spacecraft dynamics to model more complex multibody configurations.</p>
+      <p class="lede">As a Research Assistant in CU Boulder's Autonomous Vehicle Systems Lab, I extend the capability of the open-source Basilisk astrodynamics framework. My current project is a new state effector that models a rigid subcomponent which can both translate and rotate relative to the spacecraft hub, with fully coupled equations of motion.</p>
       <div class="hero-logo"><img src="images/Basilisk-Logo.png" alt="Basilisk framework logo" /></div>
     </div>
   </div></header>
@@ -110,36 +119,53 @@
     <section id="overview">
       <div class="sec-head"><span class="idx">01</span><h2>Overview</h2></div>
       <div class="prose">
-        <p>The purpose of the Basilisk astrodynamics simulation framework is to enable sophisticated spacecraft simulations to be rapidly created from a series of pre-built modules. Consider a deep space mission where the spacecraft must perform a series of science, communication, station keeping and orbit maneuver tasks. Such operations require not only the spacecraft orbital and attitude dynamics to be modeled, but also sub-components such as reaction wheels, thruster, flexible panels, and fuel slosh. Beyond the mechanical components the spacecraft also contains algorithms that determine the orientation, perform closed loop maneuvers, process sensor data etc. Depending on the depth of analysis being performed, the battery, data storage or communication devices might have to be modeled.</p>
-        <p>My work focuses on extending the dynamics that the simulation can model. This requires deriving the general equations of motion for complex multibody spacecraft and implementing them as new modules in the framework.</p>
+        <p>Basilisk is an open-source astrodynamics framework that lets sophisticated spacecraft simulations be assembled from pre-built modules: orbital and attitude dynamics, plus sub-components such as reaction wheels, thrusters, flexible panels, and fuel slosh, together with the flight algorithms that command them. A high-performance C/C++ core runs the numerics while a Python layer scripts the scenario.</p>
+        <p>As a Research Assistant in the Autonomous Vehicle Systems Lab, my work extends what the simulation can model. My current project is a new <strong>state effector</strong> that captures a rigid subcomponent which can both translate and rotate relative to the spacecraft hub, with fully coupled equations of motion.</p>
       </div>
     </section>
 
-    <section id="focus">
-      <div class="sec-head"><span class="idx">02</span><h2>My focus</h2></div>
-      <p class="lead">Extending Basilisk's spacecraft dynamics to support complex multibody configurations.</p>
-      <div class="grid three">
-        <div class="card"><span class="tag">Dynamics</span><h3>Branching dynamics</h3><p>Extending spacecraft dynamics to support the branching dynamics of rigid-body subcomponents relative to the hub. Deriving the general translational and rotational equations of motion for complex spinning and translating systems.</p></div>
-        <div class="card"><span class="tag">Framework</span><h3>Decoupling dynamics</h3><p>Implementing decoupling dynamics in the open-source Basilisk framework, expanding simulation capability for complex multibody spacecraft configurations.</p></div>
-        <div class="card"><span class="tag">Application</span><h3>Panel deployments</h3><p>Simulating complex solar-panel deployments with Basilisk's prescribed-motion state effector module to analyze the results of different panel geometries.</p></div>
+    <section id="effector">
+      <div class="sec-head"><span class="idx">02</span><h2>What the module is</h2></div>
+      <p class="lead">Basilisk models a spacecraft as a central rigid hub with a set of <em>state effectors</em> attached to it, such as reaction wheels, flexible panels, and fuel slosh. Each effector adds its own degrees of freedom and feeds its dynamics back into the hub's equations of motion, so the whole coupled system is integrated together.</p>
+      <div class="prose">
+        <p>The <strong>Translation + Rotation Effector</strong> adds a subcomponent with two degrees of freedom relative to the hub: one translational and one rotational. It captures mechanisms that both slide and pivot, for example a boom that extends and a panel that then hinges at its end, inside a single fully coupled effector rather than two separate approximations.</p>
       </div>
+    </section>
+
+    <section id="system">
+      <div class="sec-head"><span class="idx">03</span><h2>The system it models</h2></div>
+      <p class="lead">The derivation treats a general three-body system, each body with its own reference frame and center of mass:</p>
+      <div class="grid three">
+        <div class="card"><span class="tag">Frame B</span><h3>Rigid hub</h3><p>The six-DOF spacecraft bus (mass m<sub>hub</sub>), free to translate and rotate in the inertial frame N. Every other body is referenced to it.</p></div>
+        <div class="card"><span class="tag">Frame T</span><h3>Translational body</h3><p>A one-DOF body (mass m<sub>T</sub>) that slides along a hub-fixed axis by a displacement &rho;: a boom, slider, or linear stage.</p></div>
+        <div class="card"><span class="tag">Frame S</span><h3>Rotational body</h3><p>A one-DOF body (mass m<sub>S</sub>) that rotates about an axis by an angle &theta;, mounted on the translational body: a hinge, gimbal, or panel.</p></div>
+      </div>
+      <p class="prose" style="margin-top:22px">Because the rotational body is carried by the translational body, which is in turn carried by the hub, the effector forms a kinematic chain (hub &rarr; translate &rarr; rotate). That branching is what makes the coupled dynamics non-trivial: moving one body shifts the system center of mass and reacts back on every other body.</p>
+    </section>
+
+    <section id="eom">
+      <div class="sec-head"><span class="idx">04</span><h2>Equations of motion</h2></div>
+      <p class="lead">The dynamics are derived with Newtonian and Eulerian mechanics, following the back-substitution method of Schaub and Junkins. Two governing laws anchor the derivation. First, Newton's second law for the system center of mass C (total mass m<sub>sc</sub> = m<sub>hub</sub> + m<sub>T</sub> + m<sub>S</sub>):</p>
+      <div class="eq">\[ m_{sc}\,\ddot{\mathbf{r}}_{C/N} = \sum \mathbf{F}_{\mathrm{ext}} \]</div>
+      <p class="prose">and its rotational companion, the rate of angular momentum about the hub origin B:</p>
+      <div class="eq">\[ \dot{\mathbf{H}}_{S_c,B} = \mathbf{L}_B - m_{sc}\,[\tilde{\mathbf{c}}]\,\ddot{\mathbf{r}}_{B/N} \]</div>
+      <p class="prose">From here the transport theorem, the parallel-axis theorem, and the kinematic chain between the hub, translational, and rotational bodies express everything in terms of the hub states and the two effector coordinates (&rho;, &theta;). Back-substitution then folds the effector's mass, inertia, and coupling terms into the hub's translational and rotational equations, producing one fully coupled system. The full derivation is written up separately; the detailed algebra will be summarized here as the module matures.</p>
     </section>
 
     <section id="scope">
-      <div class="sec-head"><span class="idx">03</span><h2>Technical scope</h2></div>
-      <p class="lead">Outline of the work:</p>
+      <div class="sec-head"><span class="idx">05</span><h2>Implementation</h2></div>
       <ul class="ticks">
-        <li><b>Equations of motion</b>: derive the general translational and rotational EOM for complex spinning and translating multibody systems.</li>
-        <li><b>Multibody dynamics</b>: implement branching and decoupling dynamics for rigid-body subcomponents relative to the spacecraft hub.</li>
-        <li><b>Deployment analysis</b>: simulate solar-panel deployments with the prescribed-motion state effector module across different panel geometries.</li>
-        <li><b>C++ / Python</b>: build modules in the C/C++ core and expose them through the Python interface.</li>
-        <li><b>Version control</b>: manage work in a shared Git repository to track edits and fix bugs quickly.</li>
+        <li><b>Derivation</b>: the general translational and rotational EOM for the hub, translating body, and rotating body, via Newton-Euler mechanics and back-substitution.</li>
+        <li><b>Module</b>: implement the effector against Basilisk's C/C++ state-effector interface, contributing its mass, inertia, and coupling terms to the hub's back-substitution matrices.</li>
+        <li><b>Python</b>: expose the module through Basilisk's Python layer so it can be dropped into a scenario and configured.</li>
+        <li><b>Verification</b>: check conservation of energy and momentum in torque-free cases and compare against reference scenarios.</li>
+        <li><b>Application</b>: model mechanisms that translate and rotate (deployable booms, hinged panels) at higher fidelity than a fixed or single-DOF approximation.</li>
       </ul>
     </section>
 
     <section id="status">
-      <div class="sec-head"><span class="idx">04</span><h2>Status</h2></div>
-      <div class="prose"><p>Ongoing research (May 2026 – present) in the Autonomous Vehicle Systems Lab. Derivations, modules, and results will be added as my work advances.</p></div>
+      <div class="sec-head"><span class="idx">06</span><h2>Status</h2></div>
+      <div class="prose"><p>Ongoing research (May 2026 to present) in the Autonomous Vehicle Systems Lab. The equations of motion are derived; implementation, verification, and results will be added here as the work advances.</p></div>
     </section>
   </div>
 

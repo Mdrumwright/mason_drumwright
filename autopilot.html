@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Fixed-Wing Autopilot — Mason Drumwright</title>
+<title>Fixed-Wing Autopilot · Mason Drumwright</title>
 <style>
   :root {
     --bg: #0a0a0a; --surface: #161616; --surface-2: #1f1f1f;
@@ -115,7 +115,12 @@
   <header class="hero"><div class="wrap">
     <h1>Custom Fixed Wing Autopilot</h1>
     <div class="hero-grid">
-      <p class="lede">This project includes the design, build, and testing of a custom fixed-wing RC aircraft. The plane was designed using a MATLAB simulation built from scratch to analyze performance and compare aircraft geometries. This simulation also tested the capability of the PID control loops that allow for autonomous flight control. The onboard software was built in C++ and run on a Teensy 4.1. This includes a 15-state Extended Kalman Filter and PID control for maintaining altitude, airspeed, level flight, and guidance maneuvers. The sensors include a 9-DOF IMU, barometer, and GPS. The work spans control theory, state estimation, sensor calibration, testing, and hardware assembly.</p>
+      <p class="lede">This is a personal project that includes the design, build, and testing of a custom fixed-wing RC aircraft. The plane was designed from first principles using a 
+        MATLAB simulation built from scratch to analyze performance and compare aircraft geometries. 
+        This simulation also tested the capability of the PID control loops that allow for autonomous flight control.
+        The onboard software was built in C++ and run on a Teensy 4.1. 
+        This includes a 15-state Extended Kalman Filter and PID control for maintaining altitude, airspeed, level flight, and guidance maneuvers. 
+        The sensors include a 9-DOF IMU, barometer, and GPS. The work spans control theory, state estimation, sensor calibration, testing, and hardware assembly.</p>
     <div class="hero-photo">
       <img src="images/flying_plane.PNG" alt="Flying the custom RC aircraft in a field, the plane visible in the sky over the mountains." />
     </div>
@@ -126,13 +131,16 @@
     <section id="overview">
       <div class="sec-head"><span class="idx">01</span><h2>Overview</h2></div>
       <div class="prose">
-        <p>The goal of this project was to build a working fixed-wing autopilot entirely by myself rather than integrating an existing flight controller. The success criteria are as follows:</p>
+        <p>The goal of this project was to build a working fixed-wing autopilot by myself rather than integrating an existing flight controller. 
+        I wanted to gain experience from the aircraft modeling and design process to the control system and state estimation development.
+        The critical goals of the project are as follows:
+        </p>
       </div>
       <ul class="ticks">
-        <li><b>A trustworthy state estimator</b>: produces attitude, heading, altitude, airspeed, and position from low-cost sensors.</li>
-        <li><b>A capable control system</b>: holds attitude, altitude, heading, and airspeed, and follows simple guidance (climb, loiter).</li>
-        <li><b>Flight-safe firmware</b>: robust and safe enough to fly, including safe motor arming and a radio failsafe.</li>
-        <li><b>Simulation-first validation</b>: the design is validated rigorously in simulation before risking hardware.</li>
+        <li><b>Build a stable aircraft design</b>: Test stability of aircraft design by modeling and simulating different aircraft geometries</li>
+        <li><b>A robust control system</b>: A control system that is able to reject disturbances and command different flight profiles</li>
+        <li><b>Flight safe firmware</b>: robust and safe enough to fly, including safe motor arming and a radio failsafe.</li>
+        <li><b>Validation through Simulation</b>: the design is validated rigorously in simulation before risking hardware.</li>
       </ul>
       <div class="prose" style="margin-top:22px">
         <p>The project is essentially split into two parts: A MATLAB simulation to design and validate, and a flight firmware that mirrors the simulation.</p>
@@ -152,12 +160,12 @@
       <p class="lead">The most important part of this project is the state estimation, done using a 15-state Extended Kalman Filter.</p>
       <div class="grid three">
         <div class="card"><span class="tag">The state</span><h3>Fifteen states</h3><p>NED position (3) and velocity (3), Euler attitude (3), and gyroscope bias (3) and accelerometer bias (3). Estimating the sensor biases as part of the state means drift is observed and accounted for.</p></div>
-        <div class="card"><span class="tag">Sensor fusion</span><h3>Multi-rate correction</h3><p>The gyroscope and accelerometer drive the prediction step while the barometer, magnetometer, and GPS correct it. Each has its own measurement model and gating — accelerometer updates are rejected during high rotation or when the specific force is far from 1&nbsp;g.</p></div>
+        <div class="card"><span class="tag">Sensor fusion</span><h3>Multi-rate correction</h3><p>The gyroscope and accelerometer drive the prediction step while the barometer, magnetometer, and GPS correct it. Each has its own measurement model and gating. Accelerometer updates are rejected during high rotation or when the specific force is far from 1&nbsp;g.</p></div>
         <div class="card"><span class="tag">Robustness</span><h3>Three layers</h3><p>The original EKF worked on artificially generated readings but diverged to NaN on real hardware after disturbances on the bench. The filter now has three layers of protection.</p></div>
       </div>
       <p class="lead" style="margin-top:26px">Finding the fixes for the divergence was one of the most valuable parts of the project. The three layers of protection are:</p>
       <ul class="ticks">
-        <li><b>Joseph-form covariance updates</b> keep the covariance matrix symmetric and positive. The original short-form update was algebraically correct but numerically unstable — it drifted indefinitely under aggressive motion, producing a sign-flipped gain that blows the state up. The Joseph form is algebraically equal but a sum of two symmetric positive terms, so the covariance stays positive by construction.</li>
+        <li><b>Joseph-form covariance updates</b> keep the covariance matrix symmetric and positive. The original short-form update was algebraically correct but numerically unstable: it drifted indefinitely under aggressive motion, producing a sign-flipped gain that blows the state up. The Joseph form is algebraically equal but a sum of two symmetric positive terms, so the covariance stays positive by construction.</li>
         <li><b>An Euler singularity guard.</b> Near ±90° of pitch the tan&nbsp;θ and sec&nbsp;θ terms in the attitude propagation blow up (gimbal lock) and the covariance diverges. These terms are bounded so the filter stays finite.</li>
         <li><b>A divergence recovery check.</b> If any state or covariance element becomes non-finite, the entire matrix is scrubbed and then re-inflated with high initial variances, so a transient can never permanently disable the estimator.</li>
       </ul>
@@ -167,7 +175,7 @@
       <div class="sec-head"><span class="idx">04</span><h2>Control system</h2></div>
       <p class="lead">The control system is a cascade PID design. The outer loop sets targets for inner angular-rate loops that drive the surfaces; an altitude loop commands pitch and an airspeed loop commands throttle.</p>
       <figure><img src="images/PidLoops.png" alt="Cascade PID: outer attitude loop feeds an inner rate loop, closed on the EKF estimate." />
-        <figcaption>Cascade PID structure — the outer attitude loop sets the rate target for the inner rate loop, both closed on the EKF state estimate.</figcaption></figure>
+        <figcaption>Cascade PID structure: the outer attitude loop sets the rate target for the inner rate loop, both closed on the EKF state estimate.</figcaption></figure>
       <div class="prose" style="margin-top:22px"><p>The controller is built as two nested loops. The outer attitude loop compares the target attitude to the EKF estimate and produces an angular-rate command; the inner rate loop compares that command to the measured gyroscope rate and drives the control surface. This nesting makes the rate loop reject disturbances while the slower attitude loop sets where the aircraft points. The same structure is applied independently to roll, pitch, and yaw. Two outer guidance loops sit on top: an altitude loop that commands a pitch target, and an airspeed loop (a PI controller plus a climb-rate feedforward) that commands throttle.</p></div>
       <div class="grid three">
         <div class="card"><span class="tag">Mode 01</span><h3>Manual</h3><p>The pilot's stick inputs pass directly to the surfaces, with mixing.</p></div>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Senior Design — UAS GNC — Mason Drumwright</title>
+<title>Senior Design · Dynamics &amp; Controls · Mason Drumwright</title>
 <style>
   :root {
     --bg: #0a0a0a; --surface: #161616; --surface-2: #1f1f1f;
@@ -100,6 +100,17 @@
   ul.ticks li::before { content: "▸"; position: absolute; left: 4px; color: var(--accent); }
   ul.ticks b { color: var(--text); font-weight: 620; }
 
+  figure { margin: 28px 0 0; }
+  figure img { border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  figcaption { font-family: var(--font-mono); font-size: 12px; color: var(--faint); margin-top: 10px; max-width: 80ch; }
+  .figrow { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0; align-items: start; }
+  .figrow figure { margin: 0; }
+
+  .subh { font-size: 1.15rem; font-weight: 650; letter-spacing: -0.01em; margin: 32px 0 8px; color: var(--text); }
+  .eq { margin: 22px 0; max-width: 68ch; overflow-x: auto; overflow-y: hidden; }
+  mjx-container { color: var(--text); }
+  mjx-container[display="true"] { margin: 0.4em 0 !important; }
+
   footer { border-top: 1px solid var(--line); padding-block: 40px 56px; color: var(--muted); }
   footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
     font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -107,19 +118,24 @@
   @media (max-width: 780px) {
     .hero-grid { grid-template-columns: 1fr; }
     .grid.three { grid-template-columns: 1fr; } .spec { grid-template-columns: 1fr; }
+    .figrow { grid-template-columns: 1fr; }
     .spec .sk { border-top: 1px solid var(--line); } .spec > div:nth-child(2) { border-top: none; }
   }
 </style>
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] }, svg: { fontCache: 'global' } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
 </head>
 <body>
   <div class="topbar"><div class="wrap">
-    <span><a href="index.html" style="color:var(--muted)">← Home</a> &nbsp;·&nbsp; <a href="projects.html" style="color:var(--muted)">Projects</a> &nbsp;/&nbsp; <strong style="color:var(--text)">Senior Design — Dynamics &amp; Controls</strong></span>
+    <span><a href="index.html" style="color:var(--muted)">← Home</a> &nbsp;·&nbsp; <a href="projects.html" style="color:var(--muted)">Projects</a> &nbsp;/&nbsp; <strong style="color:var(--text)">Senior Design · Dynamics &amp; Controls</strong></span>
   </div></div>
 
   <header class="hero"><div class="wrap">
     <h1>Autonomous UAS &amp; Rover Network</h1>
     <div class="hero-grid">
-      <p class="lede">A two-semester senior design project at CU Boulder. We are designing a cooperative autonomous UAS Multirotor and Ground Rover. The multirotor autonomously locates a target payload site and relays the coordinates to the rover, which drives to it and delivers a payload. I'm the Dynamics &amp; Controls Lead on the Rover.</p>
+      <p class="lede">A two-semester senior design project at CU Boulder. Team D.R.O.I.D.S. (Dual Rover and Overhead Integrated Delivery System) is a cooperative autonomous network of one UAS and one rover that together carry out a search and payload delivery/retrieval mission. The UAS searches a 5&times;5 m area of interest for an ArUco marker; the rover then drives autonomously to the marker and delivers or retrieves the payload. I'm the Dynamics &amp; Controls Lead on the rover's GNC team.</p>
       <div class="hero-logo"><img src="images/buff.jpg" alt="CU Boulder Buffaloes logo" /></div>
     </div>
   </div></header>
@@ -128,24 +144,26 @@
     <section id="overview">
       <div class="sec-head"><span class="idx">01</span><h2>Overview</h2></div>
       <div class="prose">
-        <p>In search and exploration missions it can be advantageous to use a multi-agent network of air and land-based vehicles to cover an area and deliver or retrieve payloads at locations with reduced accessibility, where the precise location may not initially be known.</p>
-        <p>Each vehicle type has an advantage in its own environment: the UAS can maneuver over terrain to search a wide area but may not be able to land where clearance is limited, while the rover can operate on terrain the UAS cannot reach. In this project a UAS multirotor performs the search, exploration, and precise localization of a point of interest (for example, a stranded hiker), and a rover handles payload delivery or retrieval once that location is known. The two vehicles work autonomously and cooperatively to increase the overall chance of mission success.</p>
+        <p>Individual vehicles are limited by their configuration and operating regime, so the system mitigates the weaknesses of one with the strengths of the other. A UAS has a bird's-eye view, can search a wide area, and clears ground obstacles easily, but is limited in payload capacity and sensitive to weather. A rover can carry payload and operate robustly on the ground for the whole mission, but struggles to search a wide area or get over obstacles.</p>
+        <p>Combining them lets the UAS act as the search vehicle and the rover as the payload-handling vehicle, making the team far more likely to succeed than either alone. The rover's mission objectives are to navigate autonomously to the coordinate supplied by the UAS and to deliver or retrieve a payload at that location. This report scope covers the rover.</p>
       </div>
     </section>
 
     <section id="conops">
       <div class="sec-head"><span class="idx">02</span><h2>Mission &amp; concept of operations</h2></div>
-      <p class="lead">The reference mission profile the network is built around:</p>
+      <p class="lead">The rover's mission sequence, once the UAS has finished its search:</p>
       <ol class="steps">
-        <li><b>Takeoff.</b> The UAS is given the coordinates of an area of interest and takes off from starting point A (manual control).</li>
-        <li><b>Transit.</b> The UAS flies to the area of interest (autonomous / semi-autonomous with manual override).</li>
-        <li><b>Search.</b> The UAS searches within the area of interest to detect an ArUco marker.</li>
-        <li><b>Relay.</b> The UAS detects the marker and relays its coordinates to the rover or base station.</li>
-        <li><b>Return.</b> The UAS returns to its starting location.</li>
-        <li><b>Rover transit.</b> The rover receives the marker coordinates and moves from starting point B toward the marker.</li>
-        <li><b>Payload.</b> The rover delivers or retrieves a payload within a radius of the marker (manual control).</li>
-        <li><b>Rover return.</b> The rover returns to its starting location.</li>
+        <li><b>Setup.</b> An operator places the rover at its start, initializes it, and establishes a Wi-Fi link to the ground station, which handles positioning and a manual-override safety path for both vehicles.</li>
+        <li><b>UAS search.</b> The UAS autonomously searches the 5&times;5 m area of interest, locates the ArUco marker, returns, disarms, and sends the marker coordinate to the rover.</li>
+        <li><b>Path planning.</b> The rover plans a route from its start to the UAS coordinate with an A* algorithm, setting waypoints and avoiding mapped obstacles.</li>
+        <li><b>Point-and-shoot driving.</b> The rover drives waypoint to waypoint: first aligning its heading with the next waypoint under PID control, then driving forward at constant speed under PI control.</li>
+        <li><b>State tracking.</b> An Extended Kalman Filter fuses accelerometer, magnetometer, and GPS/RTK data to estimate the rover's state; if cross-track error exceeds the margin, it stops and re-aligns.</li>
+        <li><b>Terminal search.</b> At the coordinate, the rover acquires the ArUco marker with its camera; if it isn't visible, it runs a spiral search within the UAS's 3&sigma; confidence region.</li>
+        <li><b>Payload.</b> It aligns the payload mechanism with the marker and releases the payload by lowering a linear actuator and switching off an electro-permanent magnet, within 30 cm of the marker.</li>
+        <li><b>Return.</b> The rover returns to its starting location by the same process.</li>
       </ol>
+      <figure><img src="images/ConOPSbetter.png" alt="Rover CONOPS diagram: ground-station Wi-Fi link, A* path planning from the start point, point-and-shoot waypoint maneuvers around obstacles, arrival at the UAS coordinate, spiral search of the 3-sigma region, payload deployment at the ArUco marker, and return." />
+        <figcaption>Rover concept of operations (retrieval mission): operator setup and the ground-station Wi-Fi link, A* path planning from Start Point B, point-and-shoot waypoint maneuvers avoiding obstacles, arrival at the UAS coordinate, a spiral search of the 3&sigma; region, payload deployment at the marker, and return/disarm.</figcaption></figure>
     </section>
 
     <section id="myrole">
@@ -153,68 +171,132 @@
       <p class="lead">As Dynamics &amp; Controls Lead, I lead the team that characterizes the rover's dynamics and builds the control system that drive it.</p>
       <div class="grid three">
         <div class="card"><span class="tag">Leadership</span><h3>Leading D&amp;C</h3><p>Leading the Dynamics &amp; Controls team by outlining the GNC CONOPS, delegating tasks to team members, and working with the hardware team to develop a robust control system for the autonomous rover.</p></div>
-        <div class="card"><span class="tag">Dynamics</span><h3>Rover simulation</h3><p>Simulating the dynamics for the rover design including the X-Y planar movement and the payload delivery mechanism by defining design requirements and deriving equations of motion to visualize motion using MATLAB/Python.</p></div>
-        <div class="card"><span class="tag">Control</span><h3>Precise delivery</h3><p>Building a control system capable of precise payload delivery and obstacle avoidance by performing trade studies of different control laws</p></div>
+        <div class="card"><span class="tag">Dynamics</span><h3>Plant modeling</h3><p>Building a six-degree-of-freedom rover plant (wheel contact, friction, and rigid-body motion) in MATLAB/Simulink to predict how wheel torques drive speed and heading, then reducing it to forward and yaw models for control design.</p></div>
+        <div class="card"><span class="tag">Control</span><h3>Point-and-shoot control</h3><p>Designing the switched point-and-shoot controller (a PID heading loop and PI speed loop with gains set by pole placement) and validating it against overshoot, settling-time, and per-wheel-torque targets.</p></div>
       </div>
     </section>
 
     <section id="requirements">
       <div class="sec-head"><span class="idx">04</span><h2>Key rover requirements</h2></div>
-      <p class="lead">The initial requirements that scope the rover:</p>
+      <p class="lead">The requirements that drive the GNC design:</p>
       <div class="spec">
-        <div class="sk">Footprint</div><div class="sv">≤ 30 × 30 × 30 cm (excluding the payload mechanism)</div>
-        <div class="sk">Endurance</div><div class="sv">≥ 60 minutes</div>
-        <div class="sk">Operating temp</div><div class="sv">15 – 25 °C</div>
-        <div class="sk">Task</div><div class="sv">Receive the marker coordinates, autonomously drive to the marker, deliver/retrieve a payload within a 30 cm radius, and return to start</div>
+        <div class="sk">Navigate (2.4.1)</div><div class="sv">Drive to the UAS-supplied coordinate and identify the specified ArUco marker ID within the region containing it</div>
+        <div class="sk">Accuracy (2.4.3)</div><div class="sv">Deliver/retrieve the payload within <b>0.30 m</b> of the marker center with at least 3&sigma; confidence</div>
+        <div class="sk">Time (2.4.7)</div><div class="sv">≤ <b>10 minutes</b> from arrival at the received coordinate to completion of the payload operation</div>
         <div class="sk">Terrain</div><div class="sv">Traverse terrain features up to 3 cm high without being impeded</div>
         <div class="sk">Autonomy</div><div class="sv">Autonomous / semi-autonomous, with a manual override on every autonomous phase</div>
+        <div class="sk">Environment</div><div class="sv">Open grassy outdoor field on a clear day</div>
       </div>
     </section>
 
     <section id="plan">
-      <div class="sec-head"><span class="idx">05</span><h2>Dynamics &amp; Controls plan</h2></div>
-      <p class="lead">An outline of the Dynamics &amp; Controls work:</p>
+      <div class="sec-head"><span class="idx">05</span><h2>GNC detailed design</h2></div>
+      <p class="lead">GNC brings the rover from its start to the ArUco marker, estimating the rover's motion, choosing where to drive next, and converting each waypoint into wheel torques. The detailed design has five pieces:</p>
       <ul class="ticks">
-        <li><b>Equations of motion</b>: derive the rover's EOM for X–Y planar movement and the payload-delivery mechanism.</li>
-        <li><b>Dynamics simulation</b>: model and visualize the rover's motion in MATLAB/Python from defined design requirements.</li>
-        <li><b>Control laws</b>: trade studies of candidate control laws for precise, repeatable payload delivery.</li>
-        <li><b>Autonomy &amp; override</b>: autonomous rover motion with a manual override available on every phase.</li>
+        <li><b>Path planning &amp; search</b>: an A* planner routes from the rover's start to the UAS coordinate while avoiding mapped obstacles. If the marker isn't acquired on arrival, a local spiral search covers the UAS's 3&sigma; region; if no coordinate is received, an area-wide lawnmower sweep covers the whole AOI.</li>
+        <li><b>Vehicle dynamics</b>: a six-degree-of-freedom plant (four-wheel contact forces, friction, and spring-damper normal contact) predicts how wheel torques drive speed and heading, reduced to coupled forward and yaw models for control design.</li>
+        <li><b>Point-and-shoot control</b>: a switched controller that turns in place to align with the next waypoint, then drives forward, using a PID heading loop and PI speed loop (detailed in the control system architecture below).</li>
+        <li><b>State estimation</b>: an Extended Kalman Filter fuses RTK position with IMU accelerations and angular rates, cutting position RMSE from ~1.4 cm to ~1.0 cm (a 26% improvement) within the 30 cm payload-error budget.</li>
+        <li><b>Terminal guidance</b>: the camera must acquire the correct marker ID before the final approach; a camera-footprint study sized the mounting height, angle, and search-lane spacing so a marker between passes still enters the field of view.</li>
       </ul>
+      <p class="lead" style="margin-top:20px">An integrated Simulink model couples the planner, estimator, controller, sensors, and plant: the critical engineering model, because it captures how a heading error changes which part of the search region the camera sees.</p>
+      <figure><img src="images/architecture.png" alt="GNC signal-flow block diagram: the target feeds the planner, which feeds the controller, which commands wheel torques to the 6-DOF rover plant; the plant's true state passes through sensor models to the EKF state estimator, whose estimated state feeds back to both the planner and the controller." />
+        <figcaption>The integrated Simulink loop: the planner turns the target into a reference trajectory, the controller regulates heading and speed into wheel torques, and the 6-DOF plant produces the true state. Sensor models feed the EKF, whose estimated state closes the loop back to the planner and controller.</figcaption></figure>
     </section>
 
     <section id="trades">
       <div class="sec-head"><span class="idx">06</span><h2>Trade studies</h2></div>
       <p class="lead">Key design decisions were made through formal trade studies, scoring each option against weighted criteria:</p>
       <ul class="ticks">
-        <li><b>Control architecture</b>: PID vs. LQT vs. pure-pursuit, scored on path-tracking accuracy, computational cost, obstacle avoidance, and tuning complexity. LQT was selected (weighted score 4.2, ahead of PID at 4.1 and pursuit at 3.6).</li>
+        <li><b>Control architecture</b>: PID vs. LQR/LQT vs. pure-pursuit, scored on path-tracking accuracy, computational cost, obstacle avoidance, and tuning complexity. The team adopted a <b>switched PID/PI point-and-shoot</b> architecture, retained over the LQR considered in DR-1 after step and ramp analysis showed it met the overshoot, settling-time, and torque-margin targets.</li>
         <li><b>Steering mechanism</b>: skid-steer vs. Ackerman, weighing modeling complexity, maneuverability, steering radius, and energy efficiency.</li>
-        <li><b>Number of wheels</b>: 2 vs. 4 vs. 6+ wheels, trading terrain mobility, traction, weight, and obstacle clearance — more wheels lowered peak per-wheel torque (from 2.5 N·m at 4 wheels to 1.25 N·m at 8).</li>
+        <li><b>Number of wheels</b>: 2 vs. 4 vs. 6+ wheels, trading terrain mobility, traction, weight, and obstacle clearance; more wheels lowered peak per-wheel torque (from 2.5 N·m at 4 wheels to 1.25 N·m at 8).</li>
         <li><b>Inertial reference point</b>: where the shared coordinate frame is anchored (base station vs. drone start), weighing reference loss, GPS dependence, and error accumulation.</li>
       </ul>
-      <p class="lead" style="margin-top:20px">The selected LQT controller reached millimeter-level mean cross-track error over a 1,000-path Monte Carlo (nominal model, 0.5 m/s), and its gains follow automatically from the Q and R weights rather than manual tuning.</p>
     </section>
 
-    <section id="docs">
-      <div class="sec-head"><span class="idx">07</span><h2>Design documents</h2></div>
-      <p class="lead">Technical write-ups of the rover dynamics and control design and its robustness analysis:</p>
-      <div class="docs">
-        <a class="doc" href="docs/Rover-Dynamics-and-Control.pdf" target="_blank" rel="noopener" download>
-          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
-          <div>
-            <div class="dt">Rover Dynamics &amp; LQT Path-Following Controller</div>
-            <div class="dd">Derivation of the planar skid-steer dynamics and the feedforward + LQR path-following controller, including sign conventions, the Riccati solve, and closed-loop tracking results.</div>
-            <div class="dl">Download PDF · 12 pages</div>
-          </div>
-        </a>
-        <a class="doc" href="docs/LQT-Monte-Carlo-Analysis.pdf" target="_blank" rel="noopener" download>
-          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
-          <div>
-            <div class="dt">Monte Carlo Robustness Analysis</div>
-            <div class="dd">Nominal (1,000-trial) and parameter-mismatch (500-trial) Monte Carlo studies identifying rolling resistance as the dominant error source, with recommended controller fixes.</div>
-            <div class="dl">Download PDF · 5 pages</div>
-          </div>
-        </a>
+    <section id="control-arch">
+      <div class="sec-head"><span class="idx">07</span><h2>Control system architecture</h2></div>
+      <p class="lead">The rover uses a switched point-and-shoot architecture: a PID heading loop and a PI speed loop, with a finite-state machine that turns the rover in place to align with the next waypoint, then drives it forward. Both loops run at 100 Hz and share the four-wheel torque allocation.</p>
+
+      <figure><img src="images/ControlArchitecture.jpg" alt="Switched-controller block diagram: heading error into a PID (TURN) loop and reference speed into a PI (Forward) loop, each with a four-wheel torque allocation, selected by a mode-logic finite-state machine, passed through a plus/minus 2 N-m torque limit into the 6-DOF rover plant, with estimated heading and speed fed back." />
+        <figcaption>Switched controller (&Delta;t = 0.01 s): the heading PID and speed PI each map an error to a per-wheel torque allocation; the mode-logic FSM selects which loop drives the wheels; the command is saturated at &plusmn;2 N&middot;m before the 6-DOF plant, and the estimated heading and speed close both loops.</figcaption></figure>
+
+      <div class="grid three">
+        <div class="card"><span class="tag">Heading loop</span><h3>PID (turn)</h3><p>Drives the heading error to zero with a differential torque, allocated to the wheels as <b>u<sub>turn</sub> = [&tau;<sub>&psi;</sub>, &tau;<sub>&psi;</sub>, &minus;&tau;<sub>&psi;</sub>, &minus;&tau;<sub>&psi;</sub>]</b>.</p></div>
+        <div class="card"><span class="tag">Speed loop</span><h3>PI (forward)</h3><p>Regulates forward speed with a shared torque <b>u<sub>fwd</sub> = [&tau;<sub>v</sub>, &tau;<sub>v</sub>, &tau;<sub>v</sub>, &tau;<sub>v</sub>]</b>; the command is set by waypoint distance and capped at 0.2 m/s.</p></div>
+        <div class="card"><span class="tag">Mode switching</span><h3>Turn / drive FSM</h3><p>Turns in place above 10&deg; of heading error and drives forward below 2&deg;. The split thresholds add hysteresis so the controller does not chatter near alignment.</p></div>
       </div>
+
+      <h3 class="subh">Rover dynamics</h3>
+      <div class="prose">
+        <p>The rover is modeled as a six-degree-of-freedom rigid body (12 states: inertial position and body velocity, Euler attitude, and body angular rate). Each of the four wheels contributes a contact force and a moment about the center of mass, with a unilateral spring-damper normal reaction and a regularized Coulomb friction model, so motor torque drives wheel slip rather than an unlimited chassis force. The Newton-Euler equations couple translation and rotation through the wheel forces F<sub>i</sub> and moments M<sub>i</sub> = r<sub>i</sub> &times; F<sub>i</sub>.</p>
+      </div>
+      <div class="figrow">
+        <figure><img src="images/RoverForcesForward.png" alt="Top-view free-body diagram of the rover with four forward wheel forces driving it straight ahead." /><figcaption>Forward motion: the four longitudinal wheel forces X<sub>1</sub> through X<sub>4</sub> sum to drive the rover straight.</figcaption></figure>
+        <figure><img src="images/RoverForcesYaw.png" alt="Top-view free-body diagram of the rover where unequal left and right wheel forces produce a yaw moment N about the center of mass." /><figcaption>Turning: a left/right force imbalance produces a net yaw moment N about the center of mass.</figcaption></figure>
+      </div>
+      <div class="prose">
+        <p>For control design the model is reduced to planar motion. Setting the vertical, roll, and pitch states and the lateral velocity to zero decouples it into a longitudinal (speed) channel and a yaw (heading) channel:</p>
+      </div>
+      <div class="eq">
+        \[ m\,\dot{u} = \sum_i X_i \quad\text{(forward speed)}, \qquad I_{zz}\,\dot{r} = \sum_i N_i \quad\text{(yaw rate)} \]
+      </div>
+      <p class="prose">where X<sub>i</sub> is the longitudinal force and N<sub>i</sub> the yaw moment from wheel <i>i</i>.</p>
+
+      <h3 class="subh">Reduced plant models</h3>
+      <p class="prose">Taking the shared (driving) torque and differential (turning) torque as the two inputs gives a first-order speed plant and a heading plant with an extra integrator: wheel torque sets yaw <i>rate</i>, while the loop regulates yaw <i>angle</i>:</p>
+      <div class="eq">
+        \[ G_v(s) = \frac{g_v}{m\,s + c_v}, \qquad G_\psi(s) = \frac{g_\psi}{s\,(I_{zz}\,s + c_r)} \]
+      </div>
+      <p class="prose">Here c<sub>v</sub> and c<sub>r</sub> are the effective forward and turning resistance, and g<sub>v</sub>, g<sub>&psi;</sub> convert per-wheel torque into net force and yaw moment.</p>
+
+      <h3 class="subh">Deriving the gains</h3>
+      <p class="prose">Gains follow in closed form by matching each closed-loop characteristic polynomial to a target with a chosen damping ratio \(\zeta\) and natural frequency \(\omega\). For the forward PI loop, \(1 + C_v G_v = 0\) gives a second-order denominator</p>
+      <div class="eq">
+        \[ D_v(s) = m\,s^2 + (c_v + g_v K_{p,v})\,s + g_v K_{i,v} \]
+      </div>
+      <p class="prose">Matching it to the target \(m\left(s^2 + 2\zeta_v\omega_v s + \omega_v^2\right)\) sets the gains</p>
+      <div class="eq">
+        \[ K_{p,v} = \frac{2 m \zeta_v \omega_v - c_v}{g_v}, \qquad K_{i,v} = \frac{m\,\omega_v^2}{g_v} \]
+      </div>
+      <p class="prose">The heading loop adds a derivative term and a third real pole at \(-p_3\):</p>
+      <div class="eq">
+        \[ D_\psi(s) = I_{zz}\,s^3 + (c_r + g_\psi K_{d,\psi})\,s^2 + g_\psi K_{p,\psi}\,s + g_\psi K_{i,\psi} \]
+      </div>
+      <p class="prose">Matching to \(I_{zz}\left(s^2 + 2\zeta_\psi\omega_\psi s + \omega_\psi^2\right)(s + p_3)\) gives</p>
+      <div class="eq">
+        \[ \begin{aligned}
+          K_{d,\psi} &= \frac{I_{zz}\,(2\zeta_\psi\omega_\psi + p_3) - c_r}{g_\psi}, \\[4pt]
+          K_{p,\psi} &= \frac{I_{zz}\left(\omega_\psi^2 + 2\zeta_\psi\omega_\psi p_3\right)}{g_\psi}, \\[4pt]
+          K_{i,\psi} &= \frac{I_{zz}\,\omega_\psi^2 p_3}{g_\psi}
+        \end{aligned} \]
+      </div>
+
+      <h3 class="subh">Screening the gain space</h3>
+      <p class="prose">Those closed-form gains seed a bounded grid search of nine values each of \(K_p\), \(K_i\), and \(K_d\), so \(9^3 = 729\) candidates per mode. Each candidate's sampled closed-loop poles are mapped from discrete to continuous time with \(p_i = \log(z_i)/\Delta t\), then screened: a candidate is kept only if every pole is stable \((|z_i| < 1)\) with \(\zeta \ge 0.70\), \(\omega_n \le 10\) rad/s, and a step-response settling time \(\le 5\) s. The turn loop is far more restrictive (2 of 729 accepted) than the forward loop (42 of 729).</p>
+
+      <p class="lead" style="margin-top:26px">The selected gains and their step-response performance (torque limit &plusmn;2 N&middot;m per wheel):</p>
+      <div class="spec">
+        <div class="sk">Heading PID</div><div class="sv">K<sub>p</sub> = 15.5 &middot; K<sub>i</sub> = 0.1 &middot; K<sub>d</sub> = 2.044</div>
+        <div class="sk">Heading step (2&deg;)</div><div class="sv">0.65 s settling &middot; 3.6% overshoot &middot; peak per-wheel torque 1.968 N&middot;m (1.6% under the limit)</div>
+        <div class="sk">Forward PI</div><div class="sv">K<sub>p</sub> = 1.6375 &middot; K<sub>i</sub> = 1.3525 &middot; K<sub>d</sub> = 0</div>
+        <div class="sk">Speed step (0.1 m/s)</div><div class="sv">2.45 s settling &middot; 3.96% overshoot &middot; peak per-wheel torque 0.171 N&middot;m</div>
+        <div class="sk">Control rate</div><div class="sv">100 Hz (0.01 s interval)</div>
+        <div class="sk">Forward speed cap</div><div class="sv">0.2 m/s</div>
+      </div>
+
+      <h3 class="subh">Response plots</h3>
+      <p class="prose">Step and ramp responses of the selected controllers, showing tracking, tracking error, and per-wheel torque against the &plusmn;2 N&middot;m limit:</p>
+      <figure><img src="images/HeadingResponse.jpg" alt="Turn heading controller step and ramp response: heading tracking, heading error, and per-wheel torque over time." loading="lazy" />
+        <figcaption>Turn heading response (K<sub>p</sub> = 15.5, K<sub>i</sub> = 0.1, K<sub>d</sub> = 2.044): a 2&deg; step settles in 0.65 s with 3.6% overshoot and a 1.968 N&middot;m torque peak; the ramp tracks with small, bounded error.</figcaption></figure>
+      <figure><img src="images/SpeedResponse.jpg" alt="Forward speed controller step and ramp response: speed tracking, speed error, and per-wheel torque over time." loading="lazy" />
+        <figcaption>Forward speed response (K<sub>p</sub> = 1.6375, K<sub>i</sub> = 1.3525): a 0.1 m/s step settles in 2.45 s with 3.96% overshoot and only 0.171 N&middot;m peak torque, leaving large actuator margin.</figcaption></figure>
+
+      <h3 class="subh">Closed-loop simulation</h3>
+      <p class="prose">The full integrated simulation: the rover plans a path with A*, drives it with the switched point-and-shoot controller, and runs a secondary search to resolve the marker, all closed on the EKF state estimate.</p>
+      <figure><img src="images/SimResults.gif" alt="Animated simulation of the rover driving from outside the area of interest, following its planned path to the target, and running a search pattern." loading="lazy" />
+        <figcaption>Closed-loop run: point-and-shoot to the AOI corner, an A* path to the target, and a local search to find the marker.</figcaption></figure>
     </section>
 
     <section id="timeline">
@@ -234,7 +316,7 @@
   </div>
 
   <footer><div class="wrap">
-    <span>Senior Design — Dynamics &amp; Controls</span>
+    <span>Senior Design · Dynamics &amp; Controls</span>
     <span>Mason Drumwright</span>
   </div></footer>
   <script>
